@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FloatChat AI</title>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <style>
+      /* --- 🎨 General Styling & Variables --- */
+      :root {
+        --primary-bg: #f0f4f8;
+        --secondary-bg: #ffffff;
+        --accent-color: #0066ff;
+        --accent-color-light: #0052cc;
+        --text-color: #1f2937;
+        --light-text-color: #6b7280;
+        --border-color: #e5e7eb;
+        --shadow-color: rgba(0, 0, 0, 0.05);
+        --bot-message-bg: #f3f4f6;
+        --user-message-bg: #0066ff;
+        --user-message-text: #ffffff;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background-color: var(--primary-bg);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        color: var(--text-color);
+        font-family: "Inter", sans-serif;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
+
+      /* --- 🏗️ Main Layout Structure --- */
+      .container {
+        display: flex;
+        width: 100%;
+        height: 100%;
+        max-width: 100%x;
+        max-height: 100%;
+        background: var(--secondary-bg);
+
+        box-shadow: 0 10px 35px var(--shadow-color);
+        overflow: hidden;
+        border: 1px solid var(--border-color);
+      }
+      .main-content {
+        width: 55%;
+        display: flex;
+        flex-direction: column;
+        padding: 24px;
+        overflow: hidden;
+      }
+      .sidebar {
+        width: 45%;
+        display: flex;
+        flex-direction: column;
+        border-left: 1px solid var(--border-color);
+        background-color: #f8f9fa;
+      }
+
+      /* --- 💬 Chat Area --- */
+      .chat-header {
+        padding: 20px 24px;
+        border-bottom: 1px solid var(--border-color);
+        display: flex;
+        align-items: center;
+        background: var(--secondary-bg);
+      }
+      .chat-header h1 {
+        font-size: 20px;
+        font-weight: 600;
+        margin: 0;
+        margin-left: 12px;
+      }
+      .chat-window {
+        flex-grow: 1;
+        overflow-y: auto;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      /* Custom Scrollbar */
+      .chat-window::-webkit-scrollbar {
+        width: 6px;
+      }
+      .chat-window::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      .chat-window::-webkit-scrollbar-thumb {
+        background-color: #d1d5db;
+        border-radius: 20px;
+      }
+      .message {
+        max-width: 80%;
+        padding: 12px 18px;
+        border-radius: 20px;
+        line-height: 1.5;
+        word-wrap: break-word;
+      }
+      .user-message {
+        background-color: var(--user-message-bg);
+        color: var(--user-message-text);
+        align-self: flex-end;
+        border-bottom-right-radius: 5px;
+      }
+      .bot-message {
+        background-color: var(--bot-message-bg);
+        color: var(--text-color);
+        align-self: flex-start;
+        border-bottom-left-radius: 5px;
+        border: 1px solid var(--border-color);
+      }
+
+      /* --- 💡 Suggestion & Input Area --- */
+      .suggestion-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 12px 20px;
+        background: #f8f9fa;
+        border-top: 1px solid var(--border-color);
+      }
+      .suggestion-bar button {
+        background: var(--secondary-bg);
+        border: 1px solid var(--border-color);
+        border-radius: 9999px;
+        padding: 6px 14px;
+        font-size: 14px;
+        color: #374151;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+      }
+      .suggestion-bar button:hover {
+        background: #f3f4f6;
+        border-color: #d1d5db;
+        transform: translateY(-1px);
+      }
+      .suggestion-bar button:active {
+        transform: scale(0.97);
+      }
+      .input-area {
+        display: flex;
+        align-items: center;
+        padding: 16px 20px;
+        border-top: 1px solid var(--border-color);
+        background: var(--secondary-bg);
+      }
+      input[type="text"] {
+        flex-grow: 1;
+        padding: 12px 20px;
+        border: 1px solid var(--border-color);
+        border-radius: 24px;
+        font-size: 16px;
+        outline: none;
+        transition: all 0.3s;
+        background-color: #f9fafb;
+      }
+      input[type="text"]:focus {
+        border-color: var(--accent-color);
+        background-color: var(--secondary-bg);
+        box-shadow: 0 0 0 3px rgba(0, 102, 255, 0.15);
+      }
+      .input-area button {
+        background-color: var(--accent-color);
+        color: white;
+        border: none;
+        border-radius: 50%;
+        width: 48px;
+        height: 48px;
+        margin-left: 10px;
+        cursor: pointer;
+        font-size: 20px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        transition: all 0.2s ease;
+      }
+      .input-area button:hover {
+        background-color: var(--accent-color-light);
+        transform: scale(1.05);
+      }
+
+      /* --- 📊 Visualization Area --- */
+      .info-panel h2 {
+        font-weight: 600;
+        margin-bottom: 8px;
+      }
+      .info-panel p {
+        color: var(--light-text-color);
+        font-size: 15px;
+        margin-top: 0;
+      }
+      .fleet-status {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+        margin-bottom: 20px;
+      }
+      .status-card {
+        background-color: #f9fafb;
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        padding: 16px;
+        text-align: center;
+      }
+      .status-card h3 {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--light-text-color);
+      }
+      .status-card p {
+        margin: 8px 0 0;
+        font-size: 20px;
+        font-weight: 600;
+        color: var(--text-color);
+      }
+      .visualization-area {
+        flex-grow: 1;
+        display: flex;
+        flex-direction: column;
+        border-radius: 12px;
+        min-height: 0;
+      }
+      .chart-section {
+        flex-grow: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        background-color: #f9fafb;
+        border-radius: 12px;
+        border: 1px solid var(--border-color);
+        padding: 10px;
+        min-height: 0;
+      }
+      #plot-container {
+        width: 100%;
+        height: 100%;
+      }
+      .plot-placeholder {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100%;
+        color: var(--light-text-color);
+        text-align: center;
+        font-size: 15px;
+      }
+
+      /* Modern Toggle Buttons */
+      .toggle-buttons {
+        display: flex;
+        justify-content: center;
+        margin-bottom: 16px;
+        background-color: #e9ecef;
+        border-radius: 20px;
+        padding: 4px;
+        width: fit-content;
+        margin-left: auto;
+        margin-right: auto;
+      }
+      .toggle-buttons button {
+        background-color: transparent;
+        color: #495057;
+        border: none;
+        border-radius: 16px;
+        padding: 6px 16px;
+        margin: 0;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 500;
+        transition: all 0.2s ease;
+        height: auto;
+        width: auto;
+      }
+      .toggle-buttons button.active {
+        background-color: var(--secondary-bg);
+        color: var(--accent-color);
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      }
+      .toggle-buttons button:not(.active):hover {
+        background-color: #dee2e6;
+      }
+
+      /* --- ⚙️ Utilities --- */
+      .spinner {
+        border: 4px solid rgba(0, 0, 0, 0.1);
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        border-left-color: var(--accent-color);
+        animation: spin 1s linear infinite;
+        display: none;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      /* --- 📱 Responsive Design --- */
+      @media (max-width: 1024px) {
+        body {
+          height: auto;
+          padding: 1rem;
+        }
+        .container {
+          flex-direction: column;
+          height: auto;
+          max-height: none;
+          width: 100%;
+        }
+        .main-content,
+        .sidebar {
+          width: 100%;
+          height: 50vh; /* Give each section a height */
+        }
+        .sidebar {
+          border-left: none;
+          border-top: 1px solid var(--border-color);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="main-content">
+        <div class="info-panel">
+          <h2>Data Visualization</h2>
+          <p>
+            Fleet status and charts based on your conversation will appear here.
+          </p>
+        </div>
+        <div class="visualization-area">
+          <div class="fleet-status" id="fleet-status">
+            <div class="status-card">
+              <h3>Active Floats</h3>
+              <p id="active-floats-value">--</p>
+            </div>
+            <div class="status-card">
+              <h3>Files Loaded</h3>
+              <p id="oceans-value">--</p>
+            </div>
+            <div class="status-card">
+              <h3>Last Update</h3>
+              <p id="last-updated-value">--</p>
+            </div>
+          </div>
+
+          <div class="toggle-buttons" id="toggle-buttons" style="display: none">
+            <button id="btn-map" onclick="toggleView('map')">Map</button>
+            <button id="btn-profile" onclick="toggleView('profile')">
+              Profile
+            </button>
+          </div>
+
+          <div class="chart-section">
+            <div class="spinner" id="spinner"></div>
+            <div id="plot-container">
+              <div class="plot-placeholder">
+                <p>
+                  Your visualizations will appear here.<br />Try asking: "Show a
+                  map of all floats".
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar">
+        <div class="chat-header">
+          <span class="chat-icon"><i class="bi bi-robot"></i> </span>
+          <h1>FloatChat AI</h1>
+        </div>
+        <div class="chat-window" id="chat-window"></div>
+        <div class="suggestion-bar" id="suggestion-bar">
+          <button onclick="useSuggestion('Show a map of all floats')">
+            Show a map of all floats
+          </button>
+          <button onclick="useSuggestion('Show temperature profiles')">
+            Show temperature profiles
+          </button>
+          <button onclick="useSuggestion('Show salinity profiles')">
+            Show salinity profiles
+          </button>
+        </div>
+        <div class="input-area">
+          <input
+            type="text"
+            id="userInput"
+            placeholder="Ask about ARGO float data..."
+            onkeydown="if (event.key === 'Enter') sendMessage()"
+          />
+          <button id="sendButton" onclick="sendMessage()">➤</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const userInput = document.getElementById("userInput");
+      const sendButton = document.getElementById("sendButton");
+      const chatWindow = document.getElementById("chat-window");
+      const plotContainer = document.getElementById("plot-container");
+      const spinner = document.getElementById("spinner");
+      const toggleButtons = document.getElementById("toggle-buttons");
+      const suggestionBar = document.getElementById("suggestion-bar");
+
+      let lastApiResponse = null;
+
+      window.onload = () => {
+        appendMessage(
+          "assistant",
+          "Welcome to FloatChat AI! I can help you explore local ARGO float data. Try asking me about temperature, salinity, or float locations."
+        );
+      };
+
+      function appendMessage(sender, text) {
+        const messageDiv = document.createElement("div");
+        messageDiv.classList.add(
+          "message",
+          sender === "user" ? "user-message" : "bot-message"
+        );
+        messageDiv.innerHTML = text.replace(/\n/g, "<br>");
+        chatWindow.appendChild(messageDiv);
+        chatWindow.scrollTop = chatWindow.scrollHeight;
+      }
+
+      async function sendMessage() {
+        const query = userInput.value.trim();
+        if (!query) return;
+
+        suggestionBar.style.display = "none";
+
+        appendMessage("user", query);
+        userInput.value = "";
+        spinner.style.display = "block";
+        plotContainer.innerHTML = "";
+        toggleButtons.style.display = "none";
+
+        try {
+          const response = await fetch("http://localhost:8000/query", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ query: query }),
+          });
+
+          if (!response.ok)
+            throw new Error(`HTTP error! status: ${response.status}`);
+
+          lastApiResponse = await response.json();
+
+          appendMessage("assistant", lastApiResponse.text_response);
+          handleVisualization(lastApiResponse);
+        } catch (error) {
+          console.error("Error fetching data:", error);
+          appendMessage("assistant", "Sorry, I encountered an error.");
+        } finally {
+          spinner.style.display = "none";
+        }
+      }
+
+      function useSuggestion(text) {
+        userInput.value = text;
+        sendMessage();
+      }
+
+      function handleVisualization(data) {
+        if (data.fleet_status) {
+          document.getElementById("active-floats-value").textContent =
+            data.fleet_status.total_floats ?? "--";
+          document.getElementById("oceans-value").textContent =
+            data.fleet_status.files_loaded ?? "--";
+          document.getElementById("last-updated-value").textContent =
+            new Date().toLocaleTimeString();
+        }
+
+        const { map_data, profile_data, visualization_type } = data;
+        const hasMapData =
+          map_data && map_data.wmo_ids && map_data.wmo_ids.length > 0;
+        const hasProfileData =
+          profile_data && Object.keys(profile_data).length > 0;
+
+        document.getElementById("btn-map").style.display = hasMapData
+          ? "inline-block"
+          : "none";
+        document.getElementById("btn-profile").style.display = hasProfileData
+          ? "inline-block"
+          : "none";
+
+        if (hasMapData || hasProfileData) {
+          toggleButtons.style.display = "flex";
+        } else {
+          toggleButtons.style.display = "none";
+          plotContainer.innerHTML =
+            '<div class="plot-placeholder"><p>No visualization data to display.</p></div>';
+          return;
+        }
+
+        document
+          .querySelectorAll(".toggle-buttons button")
+          .forEach((btn) => btn.classList.remove("active"));
+        if (visualization_type === "plot_map" && hasMapData) {
+          document.getElementById("btn-map").classList.add("active");
+          drawMap(map_data);
+        } else if (visualization_type === "plot_profile" && hasProfileData) {
+          document.getElementById("btn-profile").classList.add("active");
+          drawProfileChart(profile_data);
+        } else {
+          if (hasMapData) {
+            document.getElementById("btn-map").classList.add("active");
+            drawMap(map_data);
+          } else if (hasProfileData) {
+            document.getElementById("btn-profile").classList.add("active");
+            drawProfileChart(profile_data);
+          }
+        }
+      }
+
+      function toggleView(viewType) {
+        if (!lastApiResponse) return;
+        document
+          .querySelectorAll(".toggle-buttons button")
+          .forEach((btn) => btn.classList.remove("active"));
+        if (viewType === "map") {
+          document.getElementById("btn-map").classList.add("active");
+          drawMap(lastApiResponse.map_data);
+        } else if (viewType === "profile") {
+          document.getElementById("btn-profile").classList.add("active");
+          drawProfileChart(lastApiResponse.profile_data);
+        }
+      }
+
+      function drawMap(mapData) {
+        if (!mapData || !mapData.wmo_ids || mapData.wmo_ids.length === 0) {
+          plotContainer.innerHTML =
+            '<div class="plot-placeholder"><p>No location data available.</p></div>';
+          return;
+        }
+        plotContainer.innerHTML = "";
+        const data = [
+          {
+            type: "scattergeo",
+            lon: mapData.lon,
+            lat: mapData.lat,
+            text: mapData.wmo_ids.map((id) => `Float ID: ${id}`),
+            mode: "markers",
+            marker: {
+              size: 8,
+              color: "#0066ff",
+              line: { width: 1, color: "#ffffff" },
+            },
+          },
+        ];
+        const layout = {
+          title: "ARGO Float Locations",
+          geo: {
+            projection: { type: "natural earth" },
+            showland: true,
+            landcolor: "#e0e0e0",
+            bgcolor: "rgba(0,0,0,0)",
+          },
+          margin: { l: 0, r: 0, t: 40, b: 0 },
+          paper_bgcolor: "rgba(0,0,0,0)",
+          plot_bgcolor: "rgba(0,0,0,0)",
+        };
+        Plotly.newPlot("plot-container", data, layout, {
+          responsive: true,
+          displayModeBar: false,
+        });
+      }
+
+      function drawProfileChart(profileData) {
+        if (!profileData || Object.keys(profileData).length === 0) {
+          plotContainer.innerHTML =
+            '<div class="plot-placeholder"><p>No profile data available.</p></div>';
+          return;
+        }
+        plotContainer.innerHTML = "";
+        const traces = [];
+        let yAxisTitle = "Pressure (dbar) ≈ Depth (m)";
+        let xAxisTitle = "";
+
+        for (const [wmo_id, data] of Object.entries(profileData)) {
+          if (data.temp) {
+            xAxisTitle = "Temperature (°C)";
+            traces.push({
+              x: data.temp.values,
+              y: data.temp.pressure,
+              mode: "lines",
+              type: "scatter",
+              name: `Temp ${wmo_id}`,
+              line: { color: "#d62728" },
+            });
+          }
+          if (data.sal) {
+            xAxisTitle = "Salinity (PSU)";
+            traces.push({
+              x: data.sal.values,
+              y: data.sal.pressure,
+              mode: "lines",
+              type: "scatter",
+              name: `Salinity ${wmo_id}`,
+              line: { color: "#1f77b4" },
+            });
+          }
+        }
+
+        const layout = {
+          title: "ARGO Float Profile",
+          xaxis: { title: xAxisTitle, gridcolor: "#e5e7eb" },
+          yaxis: {
+            title: yAxisTitle,
+            autorange: "reversed",
+            gridcolor: "#e5e7eb",
+          },
+          margin: { l: 60, r: 20, t: 40, b: 50 },
+          showlegend: true,
+          legend: { x: 1, xanchor: "right", y: 1 },
+          paper_bgcolor: "rgba(0,0,0,0)",
+          plot_bgcolor: "rgba(0,0,0,0)",
+        };
+        Plotly.newPlot("plot-container", traces, layout, {
+          responsive: true,
+          displayModeBar: false,
+        });
+      }
+    </script>
+  </body>
+</html>
